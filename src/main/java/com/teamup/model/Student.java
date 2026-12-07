@@ -30,7 +30,7 @@ public class Student {
     public void setName(String name) { this.name = name; }
     public void setEmail(String email) { this.email = email; }
 
-    // نرجّع نسخة عشان محدش من بره يعدّل الـ Set الأصلي (Encapsulation)
+  
     public Set<String> getSkills() { return new HashSet<>(skills); }
 
     @Override

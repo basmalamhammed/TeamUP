@@ -22,7 +22,7 @@ public class Project {
         this.description = description;
         this.owner = owner;
         this.maxMembers = maxMembers;
-        this.members.add(owner); // صاحب المشروع أول عضو
+        this.members.add(owner); 
     }
 
     public void addRequiredSkill(String skill) {
@@ -33,7 +33,6 @@ public class Project {
         return members.size() >= maxMembers;
     }
 
-    // synchronized عشان لو اتنين قبلوا في نفس اللحظة ميتعدّاش الحد الأقصى
     public synchronized boolean addMember(Student student) {
         if (isFull() || members.contains(student)) return false;
         members.add(student);
