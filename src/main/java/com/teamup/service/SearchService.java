@@ -9,14 +9,14 @@ import com.teamup.model.Student;
 import com.teamup.repository.StudentRepository;
 
 public class SearchService {
-    private final StudentRepository studentRepository; // يعتمد على interface مش implementation (DIP)
+    private final StudentRepository studentRepository; 
     private final Map<String, Set<Student>> skillIndex = new HashMap<>();
 
     public SearchService(StudentRepository studentRepository) {
         this.studentRepository = studentRepository;
     }
 
-    // نبني الفهرس من كل الطلاب
+   
     public void rebuildIndex() {
         skillIndex.clear();
         for (Student student : studentRepository.findAll()) {
@@ -24,20 +24,19 @@ public class SearchService {
         }
     }
 
-    // نضيف طالب واحد للفهرس
     public void indexStudent(Student student) {
         for (String skill : student.getSkills()) {
             skillIndex.computeIfAbsent(skill, k -> new HashSet<>()).add(student);
         }
     }
 
-    // بحث عن Skill واحدة
+
     public Set<Student> findBySkill(String skill) {
         Set<Student> result = skillIndex.get(skill.trim().toLowerCase());
         return result == null ? new HashSet<>() : new HashSet<>(result);
     }
 
-    // طلاب عندهم كل المهارات دي (تقاطع)
+    
     public Set<Student> findByAllSkills(Set<String> skills) {
         Set<Student> result = null;
         for (String skill : skills) {
@@ -45,7 +44,7 @@ public class SearchService {
             if (result == null) {
                 result = found;
             } else {
-                result.retainAll(found); // التقاطع
+                result.retainAll(found); 
             }
         }
         return result == null ? new HashSet<>() : result;
