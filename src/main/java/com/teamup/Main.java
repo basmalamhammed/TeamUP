@@ -1,51 +1,52 @@
 package com.teamup;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
-import com.teamup.matching.MatchResult;
-import com.teamup.matching.SkillOverlapStrategy;
+import com.teamup.model.JoinRequest;
 import com.teamup.model.Project;
 import com.teamup.model.Student;
-import com.teamup.repository.InMemoryStudentRepository;
-import com.teamup.repository.StudentRepository;
-import com.teamup.service.MatchingService;
+import com.teamup.notification.ConsoleNotifier;
+import com.teamup.notification.NotificationService;
+import com.teamup.repository.InMemoryJoinRequestRepository;
+import com.teamup.service.RequestService;
 
 public class Main {
-    public static void main(String[] args) {
-        StudentRepository repo = new InMemoryStudentRepository();
 
-        Student sara = new Student("1", "Sara", "sara@mail.com");
-        sara.addSkill("Java");
-        sara.addSkill("SQL");
+    public static void main(String[] args) throws InterruptedException {
+        NotificationService notifications = new NotificationService(new ConsoleNotifier());
+        RequestService requests = new RequestService(new InMemoryJoinRequestRepository(), notifications);
 
-        Student omar = new Student("2", "Omar", "omar@mail.com");
-        omar.addSkill("Java");
-        omar.addSkill("HTML");
-        omar.addSkill("CSS");
+        Student owner = new Student("0", "Sara", "sara@mail.com");
 
-        Student mona = new Student("3", "Mona", "mona@mail.com");
-        mona.addSkill("HTML");
-        mona.addSkill("CSS");
+        Project project = new Project("p1", "TeamUp", "Student platform", owner, 3);
 
-        Student ali = new Student("4", "Ali", "ali@mail.com");
-        ali.addSkill("Python");
-
-        repo.save(sara);
-        repo.save(omar);
-        repo.save(mona);
-        repo.save(ali);
-
-        Project project = new Project("p1", "TeamUp", "Student platform", sara, 4);
-        project.addRequiredSkill("Java");
-        project.addRequiredSkill("HTML");
-        project.addRequiredSkill("CSS");
-
-        MatchingService matching = new MatchingService(repo, new SkillOverlapStrategy());
-        List<MatchResult> matches = matching.findBestMatches(project, 3);
-
-        System.out.println("Best matches for " + project.getTitle() + ":");
-        for (MatchResult r : matches) {
-            System.out.println("  " + r);
+        List<JoinRequest> all = new ArrayList<>();
+        for (int i = 1; i <= 10; i++) {
+            Student s = new Student(String.valueOf(i), "Student" + i, "s" + i + "@mail.com");
+            all.add(requests.sendRequest(s, project));
         }
+
+        AtomicInteger accepted = new AtomicInteger();
+        List<Thread> threads = new ArrayList<>();
+        for (JoinRequest r : all) {
+            Thread t = new Thread(() -> {
+                if (requests.accept(r)) {
+                    accepted.incrementAndGet();
+                }
+            });
+            threads.add(t);
+        }
+        threads.forEach(Thread::start);
+        for (Thread t : threads) {
+            t.join();
+        }
+
+        notifications.shutdown();
+
+        System.out.println("----");
+        System.out.println("Accepted: " + accepted.get() + " (expected 2)");
+        System.out.println("Members: " + project.getMembers().size() + "/" + project.getMaxMembers());
     }
 }
